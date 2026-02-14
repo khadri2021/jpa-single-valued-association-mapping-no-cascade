@@ -1,6 +1,5 @@
 package com.khadri.many.to.one.bi;
 
-import jakarta.persistence.CascadeType;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -22,7 +21,7 @@ public class Employee {
 	private double salary;
 
 	@ManyToOne
-	@JoinColumn(name = "dept_id") // owning side
+	@JoinColumn(name = "dept_id")
 	private Department department;
 
 	public int getId() {

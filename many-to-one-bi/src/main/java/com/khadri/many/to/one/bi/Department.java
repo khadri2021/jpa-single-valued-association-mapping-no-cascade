@@ -3,7 +3,6 @@ package com.khadri.many.to.one.bi;
 import java.util.ArrayList;
 import java.util.List;
 
-import jakarta.persistence.CascadeType;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -37,14 +36,14 @@ public class Department {
 	public void setName(String name) {
 		this.name = name;
 	}
-
+	
 	public void addEmployees(Employee emp) {
 		employees.add(emp);
 		emp.setDepartment(this);
 	}
-
+	
 	public List<Employee> getEmployees() {
-		return this.employees;
+		return employees;
 	}
 
 	@Override

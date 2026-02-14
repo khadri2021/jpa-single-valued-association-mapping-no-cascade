@@ -3,7 +3,15 @@ package com.khadri.many.to.one.bi;
 import java.util.List;
 import java.util.Scanner;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.EntityManagerFactory;
+import jakarta.persistence.Persistence;
+
 public class Test {
+
+	private static EntityManagerFactory entityManagerFactory = Persistence
+			.createEntityManagerFactory("PERSISTENCE_UNIT");
+
 	public static void main(String[] args) {
 
 		Scanner sc = new Scanner(System.in);
@@ -14,185 +22,139 @@ public class Test {
 
 		do {
 
-			System.out.println(String.format("Please select opearation type:%s", List.of("INSERT-EMP", "INSERT-DEPT",
-					"SELECT-EMP", "SELECT-DEPT", "UPDATE-DEPT-BY-EMP", "UPDATE-EMP-BY-DEPT", "DELETE-EMP")));
+			System.out.println(String.format("Please select opearation type :(1,2,3) %s",
+					List.of("1.INSERT-EMP", "2.MOVE-EMP-TO-DEPARTMENT", "3.REMOVE-DEPARTMENT")));
 
-			String operationType = sc.next();
+			int operationType = sc.nextInt();
 
 			switch (operationType) {
 
-			case "INSERT-EMP": {
+			case 1: {
 				System.out.println(String.format("%s Operation Starts", operationType));
 				app.insertEmp();
 				System.out.println(String.format("%s Operation Ends", operationType));
 				break;
 			}
-			case "INSERT-DEPT": {
+			case 2: {
 				System.out.println(String.format("%s Operation Starts", operationType));
-				app.insertDept();
+
+				System.out.println("Employee Id");
+				int empId = sc.nextInt();
+
+				System.out.println("New Department Id");
+				int deptId = sc.nextInt();
+
+				app.moveEmpToDifferentDepartment(empId, deptId);
+
 				System.out.println(String.format("%s Operation Ends", operationType));
 				break;
 			}
-
-			case "SELECT-EMP": {
+			case 3: {
 				System.out.println(String.format("%s Operation Starts", operationType));
-				System.out.println("Please enter employee id");
-				int id = sc.nextInt();
-				app.selectEmp(id);
-				System.out.println(String.format("%s Operation Ends", operationType));
-				break;
-			}
-			case "SELECT-DEPT": {
-				System.out.println(String.format("%s Operation Starts", operationType));
-				System.out.println("Please enter department id");
-				int id = sc.nextInt();
-				app.selectDept(id);
-				System.out.println(String.format("%s Operation Ends", operationType));
-				break;
-			}
-			case "UPDATE-DEPT-BY-EMP": {
-				System.out.println(String.format("%s Operation Starts", operationType));
-				System.out.println("Please enter emp id");
-				int id = sc.nextInt();
 
-				System.out.println("Please enter department new name");
-				String newName = sc.next();
+				System.out.println("Department Id");
+				int deptId = sc.nextInt();
 
-				app.updateDeptByUsingEmp(id, newName);
-				System.out.println(String.format("%s Operation Ends", operationType));
-				break;
-			}
-			case "UPDATE-EMP-BY-DEPT": {
-				System.out.println(String.format("%s Operation Starts", operationType));
-				System.out.println("Please enter dept id");
-				int id = sc.nextInt();
+				app.removeDepartment(deptId);
 
-				System.out.println("Please enter employee new name");
-				String newName = sc.next();
-
-				app.updateEmpByUsingDept(id, newName);
-				System.out.println(String.format("%s Operation Ends", operationType));
-				break;
-			}
-			case "DELETE-EMP": {
-				System.out.println(String.format("%s Operation Starts", operationType));
-				System.out.println("Please enter emp id");
-				int id = sc.nextInt();
-				app.deleteEmp(id);
 				System.out.println(String.format("%s Operation Ends", operationType));
 				break;
 			}
 
 			}
-
-			System.out.println("Do you want to continue ? (yes/no)");
-			String isContinue = sc.next();
-
-			if (isContinue.equalsIgnoreCase("yes")) {
-				decision = true;
-			} else if (isContinue.equalsIgnoreCase("no")) {
-				decision = false;
-			} else {
-				decision = false;
-			}
-
 		} while (decision);
 
 	}
 
 	private void insertEmp() {
 
-		EmployeeRepository repository = new EmployeeRepository();
-
 		Department dept = new Department();
-		dept.setName("clerk");
+		dept.setName("manager");
 
 		Employee emp1 = new Employee();
-		emp1.setName("allen");
-		emp1.setSalary(35000.98);
+		emp1.setName("jhon");
+		emp1.setSalary(15000.98);
 		emp1.setDepartment(dept);
-		
+
 		Employee emp2 = new Employee();
-		emp2.setName("manoj");
-		emp2.setSalary(111000.98);
+		emp2.setName("jhon");
+		emp2.setSalary(15000.98);
 		emp2.setDepartment(dept);
-		
+
+		// NEW STEP FOR BIRECTIONAL
+		// WE MUST MANULLY UPDATE THE DEPARTMENTS LIST
 		dept.addEmployees(emp1);
 		dept.addEmployees(emp2);
 
-		repository.insertEmployee(emp1,emp2);
+		EntityManager em = entityManagerFactory.createEntityManager();
+
+		em.getTransaction().begin();
+
+		// manual persists (No Cascade needed here)
+		em.persist(dept);
+		em.persist(emp1);
+		em.persist(emp2);
+
+		em.getTransaction().commit();
 
 	}
 
-	private void updateDeptByUsingEmp(int id, String name) {
+	private void moveEmpToDifferentDepartment(int empId, int newDeptId) {
 
-		EmployeeRepository repository = new EmployeeRepository();
+		EntityManager em = entityManagerFactory.createEntityManager();
 
-		repository.updateDeptDetailsByUsingEmp(id, name);
+		em.getTransaction().begin();
 
-	}
+		// get the employee
+		Employee employee = em.find(Employee.class, empId);
 
-	private void insertDept() {
+		// get the new department
+		Department newDepartment = em.find(Department.class, newDeptId); // 4 IT
 
-		EmployeeRepository repository = new EmployeeRepository();
+		if (employee != null && newDepartment != null) {
+			// get the old department
+			Department oldDepartment = employee.getDepartment();// 1 manager
 
-		Department dept = new Department();
-		dept.setName("HR");
+			if (oldDepartment != null) {
+				// remove employee from old department
+				oldDepartment.getEmployees().remove(employee);
+			}
 
-		Employee emp1 = new Employee();
-		emp1.setName("John");
-		emp1.setSalary(15000);
+			// update the employee with new department (owning side)
 
-		Employee emp2 = new Employee();
-		emp2.setName("Ravi");
-		emp2.setSalary(20000);
+			employee.setDepartment(newDepartment);
 
-		dept.addEmployees(emp1);
-		dept.addEmployees(emp2);
- 
+			// Add employee to the new department list
+			newDepartment.getEmployees().add(employee);
 
-		repository.insertDepartment(dept);
+		}
 
-	}
-
-	private void updateEmpByUsingDept(int id, String name) {
-
-		EmployeeRepository repository = new EmployeeRepository();
-
-		repository.updateEmpDetailsByUsingDept(id, name);
+		em.getTransaction().commit();
 
 	}
 
-	private void selectEmp(int id) {
+	private void removeDepartment(int deptId) {
 
-		EmployeeRepository repository = new EmployeeRepository();
+		EntityManager em = entityManagerFactory.createEntityManager();
 
-		Employee selectEmployee = repository.selectEmployee(id);
-		System.out.println("==================RESULT==================>");
-		System.out.println(selectEmployee);
-		System.out.println("<==================RESULT==================");
+		em.getTransaction().begin();
 
-	}
+		// get the Department
+		Department department = em.find(Department.class, deptId);
 
-	private void selectDept(int id) {
+		// one side (dangerous-why it makes orphan records in dependent table)
+		if (department != null) {
 
-		EmployeeRepository repository = new EmployeeRepository();
+			// gives all the employees which associated with department
+			for (Employee emp : department.getEmployees()) {
+				em.remove(emp);
+			}
 
-		Department department = repository.selectDepartment(id);
-		System.out.println("==================RESULT==================>");
-		System.out.println(department);
-		System.out.println("<==================RESULT==================");
+			em.remove(department);// then remove the department
 
-	}
+		}
 
-	private void deleteEmp(int id) {
-
-		EmployeeRepository repository = new EmployeeRepository();
-
-		repository.deleteEmployee(id);
-		System.out.println("==================RESULT==================>");
-
-		System.out.println("<==================RESULT==================");
+		em.getTransaction().commit();
 
 	}
 
